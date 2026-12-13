@@ -147,10 +147,10 @@ document.getElementById("bot-send").addEventListener("click",function(){
   document.getElementById("bot-answer").textContent=explainCoin(c,q);
 });
 document.getElementById("bot-question").addEventListener("keydown",function(e){if(e.key==="Enter")document.getElementById("bot-send").click();});
-fetch("data.json?t="+Date.now()).then(function(r){if(!r.ok)throw new Error("No se pudo leer data.json");return r.json();}).then(render).catch(function(){
-  document.getElementById("verdict").textContent="Aún no hay datos";
-  document.getElementById("date").textContent="No se pudo cargar data.json. Revisa que esté publicado junto a index.html.";
-  document.getElementById("bot-answer").textContent="No puedo iniciar hasta que data.json esté disponible.";
+fetch("data.json?t="+Date.now()).then(function(r){if(!r.ok)throw new Error("No se pudo leer data.json");return r.json();}).then(render)..catch(function(error){
+  document.getElementById("verdict").textContent="Error al cargar datos";
+  document.getElementById("date").textContent=error.message;
+  document.getElementById("bot-answer").textContent="Error de SeñalBot: "+error.message;
 });
 </script>
 </body>
