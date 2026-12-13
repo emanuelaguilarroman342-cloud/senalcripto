@@ -33,6 +33,14 @@ dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 .info p,.info li{color:var(--muted)}
 .warn{margin-top:30px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:.92rem}
 .warn b{color:var(--avoid)}
+.bot{margin-top:28px;padding:18px;background:var(--card);border:1px solid var(--line);border-radius:12px}
+.bot h2{font-size:1.5rem;margin-bottom:4px}
+.bot-desc{color:var(--muted);margin:0 0 14px;font-size:.92rem}
+.bot label{display:block;font-size:.88rem;font-weight:650;margin:12px 0 5px}
+.bot select,.bot input{width:100%;padding:12px;border:1px solid var(--line);border-radius:8px;background:var(--bg);color:var(--ink);font:inherit}
+.bot button{margin-top:10px;width:100%;padding:12px;border:0;border-radius:8px;background:var(--accent);color:white;font:inherit;font-weight:700;cursor:pointer}
+.bot-answer{white-space:pre-line;margin-top:14px;padding:14px;border-radius:8px;background:var(--bg);min-height:70px}
+.bot-small{font-size:.8rem;color:var(--muted);margin:10px 0 0}
 </style>
 </head>
 <body>
@@ -43,6 +51,18 @@ dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
   <div class="bar" id="bar"></div>
   <ul class="legend" id="legend"></ul>
   <div id="list"></div>
+
+  <section class="bot" aria-labelledby="bot-title">
+    <h2 id="bot-title">🤖 SeñalBot</h2>
+    <p class="bot-desc">Tu asistente para entender los indicadores de las monedas de SeñalCripto.</p>
+    <label for="bot-coin">Moneda seleccionada</label>
+    <select id="bot-coin" disabled><option>Cargando datos…</option></select>
+    <label for="bot-question">¿Qué quieres saber?</label>
+    <input id="bot-question" type="text" placeholder="Ej. ¿Qué significa su RSI?" autocomplete="off">
+    <button id="bot-send" type="button" disabled>Preguntar a SeñalBot</button>
+    <div class="bot-answer" id="bot-answer" role="status" aria-live="polite">Estoy esperando los datos de data.json…</div>
+    <p class="bot-small">SeñalBot explica datos e indicadores; no predice precios ni da instrucciones para comprar o vender.</p>
+  </section>
 
   <section class="info">
     <h2>Cómo se decide la señal</h2>
@@ -55,36 +75,39 @@ dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
     </ul>
     <p>Comprar significa que la mayoría apunta al alza, evitar que apunta a la baja, y esperar que no hay una dirección clara. La prueba histórica compara la estrategia con comprar y mantener durante unos 165 días, con 0.1% de comisión por operación.</p>
   </section>
-
-  <p class="warn"><b>Importante:</b> esto es información educativa, no asesoría financiera ni una promesa de ganancias. Los resultados pasados no garantizan resultados futuros, y las criptomonedas pueden perder gran parte de su valor. Invierte solo lo que puedas perder.</p>
+  <p class="warn"><b>Importante:</b> esto es información educativa, no asesoría financiera ni una promesa de ganancias. Los resultados pasados no garantizan resultados futuros, y las criptomonedas pueden perder gran parte de su valor.</p>
 </main>
 <script>
 var NAMES={comprar:"Comprar",esperar:"Esperar",evitar:"Evitar"};
 var COLORS={comprar:"var(--buy)",esperar:"var(--wait)",evitar:"var(--avoid)"};
-function pct(v){return (v>0?"+":"")+v.toFixed(1).replace("-","\u2212")+"%";}
-function usd(p){var d=p<10?4:2;return "US$\u00a0"+p.toLocaleString("es-MX",{minimumFractionDigits:d,maximumFractionDigits:d});}
+var coinData=[];
+function pct(v){return (v>0?"+":"")+Number(v).toFixed(1).replace("-","\u2212")+"%";}
+function usd(p){var d=p<10?4:2;return "US$\u00a0"+Number(p).toLocaleString("es-MX",{minimumFractionDigits:d,maximumFractionDigits:d});}
 function render(d){
-  var coins=d.monedas,total=coins.length;
+  if(!d || !Array.isArray(d.monedas)) throw new Error("Formato de datos no válido");
+  coinData=d.monedas;
+  var coins=coinData,total=coins.length;
   var counts={comprar:0,esperar:0,evitar:0};
-  coins.forEach(function(c){counts[c.senal]++;});
+  coins.forEach(function(c){if(counts[c.senal]!==undefined)counts[c.senal]++;});
   document.getElementById("verdict").textContent=counts.comprar===0
     ?"Hoy ninguna moneda tiene señal de compra"
     :"Hoy "+counts.comprar+(counts.comprar===1?" moneda tiene":" monedas tienen")+" señal de compra";
   var f=new Date(d.fecha+"T00:00:00").toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"});
   document.getElementById("date").textContent="Análisis de las "+total+" criptomonedas principales, calculado el "+f+".";
   var bar=document.getElementById("bar"),legend=document.getElementById("legend");
+  bar.innerHTML="";legend.innerHTML="";
   ["comprar","esperar","evitar"].forEach(function(k){
     if(counts[k]){var s=document.createElement("span");s.style.width=(counts[k]/total*100)+"%";s.style.background=COLORS[k];bar.appendChild(s);}
     var li=document.createElement("li");
     li.innerHTML='<span class="dot" style="background:'+COLORS[k]+'"></span>'+NAMES[k]+": "+counts[k];
     legend.appendChild(li);
   });
-  var list=document.getElementById("list");
+  var list=document.getElementById("list");list.innerHTML="";
   coins.forEach(function(c){
     var a=document.createElement("article");
-    a.className="coin";a.style.setProperty("--c",COLORS[c.senal]);
+    a.className="coin";a.style.setProperty("--c",COLORS[c.senal]||"var(--line)");
     a.innerHTML=
-      '<div class="top"><span class="sym">'+c.sym+'</span><span class="sig">'+NAMES[c.senal]+'</span></div>'+
+      '<div class="top"><span class="sym">'+c.sym+'</span><span class="sig">'+(NAMES[c.senal]||"Sin señal")+'</span></div>'+
       '<div class="price">'+usd(c.precio)+'</div>'+
       '<dl><div><dt>RSI</dt><dd>'+c.rsi+'</dd></div>'+
       '<div><dt>30 días</dt><dd>'+pct(c.mom30)+'</dd></div>'+
@@ -92,10 +115,42 @@ function render(d){
       '<p class="bt">Estrategia <b>'+pct(c.estrategia)+'</b> frente a mantener <b>'+pct(c.hold)+'</b>. Peor caída <b>'+pct(c.max_caida)+'</b>, '+c.operaciones+(c.operaciones===1?' operación.':' operaciones.')+'</p>';
     list.appendChild(a);
   });
+  var select=document.getElementById("bot-coin");
+  select.innerHTML="";
+  coins.forEach(function(c){var o=document.createElement("option");o.value=c.sym;o.textContent=c.sym;select.appendChild(o);});
+  select.disabled=false;document.getElementById("bot-send").disabled=false;
+  document.getElementById("bot-answer").textContent="¡Listo! Soy SeñalBot. Elige una moneda y pregúntame sobre sus indicadores.";
 }
-fetch("data.json?t="+Date.now()).then(function(r){return r.json();}).then(render).catch(function(){
+function explainCoin(c,q){
+  var question=q.toLowerCase();
+  var lines=["📊 Análisis educativo de "+c.sym,
+    "Precio registrado: "+usd(c.precio)+".",
+    "Señal del analizador: "+(NAMES[c.senal]||c.senal)+".",
+    "RSI: "+c.rsi+" — "+(c.rsi<30?"zona baja (posible sobreventa), pero no garantiza un rebote.":c.rsi>70?"zona alta (posible sobrecompra), pero no garantiza una caída.":"zona intermedia; por sí sola no marca una dirección clara."),
+    "Momentum a 30 días: "+pct(c.mom30)+" — "+(c.mom30>0?"el precio acumuló avance en ese periodo.":c.mom30<0?"el precio acumuló retroceso en ese periodo.":"sin cambio neto en ese periodo."),
+    "Volatilidad anualizada: "+c.vol+"% — estima cuánto han variado sus rendimientos; más volatilidad significa movimientos más amplios.",
+    "Estrategia histórica: "+pct(c.estrategia)+"; mantener: "+pct(c.hold)+"; peor caída de la estrategia: "+pct(c.max_caida)+". Son resultados pasados, no una predicción."];
+  if(question.includes("rsi")) return lines[0]+"\n"+lines[3]+"\nEl RSI resume la fuerza reciente de los movimientos de precio. No debe usarse solo.";
+  if(question.includes("momentum")||question.includes("30 día")||question.includes("30 dia")) return lines[0]+"\n"+lines[4]+"\nEl momentum compara el precio actual con el de hace 30 días.";
+  if(question.includes("volatil")) return lines[0]+"\n"+lines[5]+"\nLa volatilidad no indica por sí misma si el precio subirá o bajará.";
+  if(question.includes("estrategia")||question.includes("hold")||question.includes("caída")||question.includes("caida")) return lines[0]+"\n"+lines[6]+"\nUna prueba histórica no garantiza resultados futuros.";
+  if(question.includes("señal")||question.includes("senal")||question.includes("por qué")||question.includes("porque")) return lines.slice(0,4).join("\n")+"\nLa etiqueta resume varios indicadores del modelo. No es una orden de compra o venta.";
+  if(question.includes("hola")||question.includes("buenas")) return "¡Qué onda! Soy SeñalBot 🤖. Puedo explicarte el RSI, momentum, volatilidad, señal o resultados históricos de "+c.sym+".";
+  return lines.join("\n")+"\n\nPuedes preguntarme específicamente por RSI, momentum, volatilidad, señal o estrategia histórica.";
+}
+document.getElementById("bot-send").addEventListener("click",function(){
+  var sym=document.getElementById("bot-coin").value;
+  var q=document.getElementById("bot-question").value.trim();
+  var c=coinData.find(function(x){return x.sym===sym;});
+  if(!c)return;
+  if(!q)q="Dame un resumen de esta moneda";
+  document.getElementById("bot-answer").textContent=explainCoin(c,q);
+});
+document.getElementById("bot-question").addEventListener("keydown",function(e){if(e.key==="Enter")document.getElementById("bot-send").click();});
+fetch("data.json?t="+Date.now()).then(function(r){if(!r.ok)throw new Error("No se pudo leer data.json");return r.json();}).then(render).catch(function(){
   document.getElementById("verdict").textContent="Aún no hay datos";
-  document.getElementById("date").textContent="Ejecuta la automatización por primera vez en la pestaña Actions de GitHub.";
+  document.getElementById("date").textContent="No se pudo cargar data.json. Revisa que esté publicado junto a index.html.";
+  document.getElementById("bot-answer").textContent="No puedo iniciar hasta que data.json esté disponible.";
 });
 </script>
 </body>
