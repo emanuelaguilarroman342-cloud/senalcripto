@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SeñalCripto</title>
+<style>
+:root{--bg:#eef1f4;--card:#fff;--ink:#14212b;--muted:#596673;--line:#d8dfe5;--accent:#0b5fa5;--buy:#11704a;--wait:#8a5a00;--avoid:#b0322a;color-scheme:light dark}
+@media (prefers-color-scheme:dark){:root{--bg:#0f171d;--card:#172129;--ink:#e6edf2;--muted:#93a3b0;--line:#26343e;--accent:#6cb6f0;--buy:#52c08a;--wait:#e2b255;--avoid:#f0847b}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:640px;margin:0 auto;padding:28px 18px 40px}
+h1,h2{font-family:Georgia,"Palatino Linotype",serif;margin:0}
+.brand{font-size:1.05rem;color:var(--accent)}
+h2.v{font-size:2rem;line-height:1.15;margin:14px 0 10px}
+.sub{margin:0;color:var(--muted)}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;margin:22px 0 8px;background:var(--line)}
+.bar span{display:block}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;font-size:.9rem;color:var(--muted);margin:0 0 30px;padding:0;list-style:none}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px}
+.coin{background:var(--card);border:1px solid var(--line);border-left:6px solid var(--c);border-radius:8px;padding:14px 16px;margin:0 0 12px}
+.top{display:flex;justify-content:space-between;align-items:baseline}
+.sym{font-size:1.25rem;font-weight:700}
+.sig{font-weight:700;color:var(--c)}
+.price{margin:2px 0 10px;font-variant-numeric:tabular-nums}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 10px}
+dt{font-size:.8rem;color:var(--muted)}
+dd{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
+.bt{margin:0;font-size:.9rem;color:var(--muted)}
+.bt b{color:var(--ink);font-weight:600}
+.info{margin-top:34px}
+.info h2{font-size:1.4rem;margin-bottom:10px}
+.info p,.info li{color:var(--muted)}
+.warn{margin-top:30px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;background:var(--card);font-size:.92rem}
+.warn b{color:var(--avoid)}
+</style>
+</head>
+<body>
+<main>
+  <h1 class="brand">SeñalCripto</h1>
+  <h2 class="v" id="verdict">Cargando señales…</h2>
+  <p class="sub" id="date"></p>
+  <div class="bar" id="bar"></div>
+  <ul class="legend" id="legend"></ul>
+  <div id="list"></div>
+
+  <section class="info">
+    <h2>Cómo se decide la señal</h2>
+    <p>Cada moneda recibe puntos según cuatro datos de su último año de precios:</p>
+    <ul>
+      <li>Si el precio está por encima de su promedio de 50 días.</li>
+      <li>Si el promedio de 50 días está por encima del de 200.</li>
+      <li>Si subió o bajó en los últimos 30 días.</li>
+      <li>Si el RSI marca sobrecompra o sobreventa.</li>
+    </ul>
+    <p>Comprar significa que la mayoría apunta al alza, evitar que apunta a la baja, y esperar que no hay una dirección clara. La prueba histórica compara la estrategia con comprar y mantener durante unos 165 días, con 0.1% de comisión por operación.</p>
+  </section>
+
+  <p class="warn"><b>Importante:</b> esto es información educativa, no asesoría financiera ni una promesa de ganancias. Los resultados pasados no garantizan resultados futuros, y las criptomonedas pueden perder gran parte de su valor. Invierte solo lo que puedas perder.</p>
+</main>
+<script>
+var NAMES={comprar:"Comprar",esperar:"Esperar",evitar:"Evitar"};
+var COLORS={comprar:"var(--buy)",esperar:"var(--wait)",evitar:"var(--avoid)"};
+function pct(v){return (v>0?"+":"")+v.toFixed(1).replace("-","\u2212")+"%";}
+function usd(p){var d=p<10?4:2;return "US$\u00a0"+p.toLocaleString("es-MX",{minimumFractionDigits:d,maximumFractionDigits:d});}
+function render(d){
+  var coins=d.monedas,total=coins.length;
+  var counts={comprar:0,esperar:0,evitar:0};
+  coins.forEach(function(c){counts[c.senal]++;});
+  document.getElementById("verdict").textContent=counts.comprar===0
+    ?"Hoy ninguna moneda tiene señal de compra"
+    :"Hoy "+counts.comprar+(counts.comprar===1?" moneda tiene":" monedas tienen")+" señal de compra";
+  var f=new Date(d.fecha+"T00:00:00").toLocaleDateString("es-MX",{day:"numeric",month:"long",year:"numeric"});
+  document.getElementById("date").textContent="Análisis de las "+total+" criptomonedas principales, calculado el "+f+".";
+  var bar=document.getElementById("bar"),legend=document.getElementById("legend");
+  ["comprar","esperar","evitar"].forEach(function(k){
+    if(counts[k]){var s=document.createElement("span");s.style.width=(counts[k]/total*100)+"%";s.style.background=COLORS[k];bar.appendChild(s);}
+    var li=document.createElement("li");
+    li.innerHTML='<span class="dot" style="background:'+COLORS[k]+'"></span>'+NAMES[k]+": "+counts[k];
+    legend.appendChild(li);
+  });
+  var list=document.getElementById("list");
+  coins.forEach(function(c){
+    var a=document.createElement("article");
+    a.className="coin";a.style.setProperty("--c",COLORS[c.senal]);
+    a.innerHTML=
+      '<div class="top"><span class="sym">'+c.sym+'</span><span class="sig">'+NAMES[c.senal]+'</span></div>'+
+      '<div class="price">'+usd(c.precio)+'</div>'+
+      '<dl><div><dt>RSI</dt><dd>'+c.rsi+'</dd></div>'+
+      '<div><dt>30 días</dt><dd>'+pct(c.mom30)+'</dd></div>'+
+      '<div><dt>Volatilidad</dt><dd>'+c.vol+'%</dd></div></dl>'+
+      '<p class="bt">Estrategia <b>'+pct(c.estrategia)+'</b> frente a mantener <b>'+pct(c.hold)+'</b>. Peor caída <b>'+pct(c.max_caida)+'</b>, '+c.operaciones+(c.operaciones===1?' operación.':' operaciones.')+'</p>';
+    list.appendChild(a);
+  });
+}
+fetch("data.json?t="+Date.now()).then(function(r){return r.json();}).then(render).catch(function(){
+  document.getElementById("verdict").textContent="Aún no hay datos";
+  document.getElementById("date").textContent="Ejecuta la automatización por primera vez en la pestaña Actions de GitHub.";
+});
+</script>
+</body>
+</html>
